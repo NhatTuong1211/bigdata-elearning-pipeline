@@ -1,0 +1,4 @@
+kafka-python-ng
+requests
+mysql-connector-python
+happybase==1.2.0

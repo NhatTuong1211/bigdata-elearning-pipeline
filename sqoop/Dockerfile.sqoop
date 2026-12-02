@@ -1,0 +1,33 @@
+FROM --platform=linux/amd64 bde2020/hadoop-namenode:2.0.0-hadoop3.2.1-java8
+
+# Cập nhật kho lưu trữ cho Debian Stretch
+RUN sed -i s/deb.debian.org/archive.debian.org/g /etc/apt/sources.list && \
+    sed -i s/security.debian.org/archive.debian.org/g /etc/apt/sources.list && \
+    sed -i '/stretch-updates/d' /etc/apt/sources.list
+
+# Cài Sqoop 1.4.7
+COPY sqoop-1.4.7.bin__hadoop-2.6.0.tar.gz /tmp/sqoop.tar.gz
+
+# Giải nén và đổi tên thư mục
+RUN tar -xzf /tmp/sqoop.tar.gz -C /opt/ && \
+    mv /opt/sqoop-1.4.7.bin__hadoop-2.6.0 /opt/sqoop && \
+    rm /tmp/sqoop.tar.gz
+    
+COPY commons-lang-2.6.jar /opt/sqoop/lib/commons-lang-2.6.jar
+
+# Copy tiếp một bản sang thư mục của Hadoop
+RUN cp /opt/sqoop/lib/commons-lang-2.6.jar /opt/hadoop-3.2.1/share/hadoop/common/lib/
+
+# MySQL JDBC Driver
+COPY mysql-connector-java-8.0.30.jar /opt/sqoop/lib/mysql-connector-java.jar
+
+# Thêm mới: commons-io 2.4
+COPY commons-io-2.4.jar /opt/sqoop/lib/commons-io-2.4.jar
+RUN cp /opt/sqoop/lib/commons-io-2.4.jar /opt/hadoop-3.2.1/share/hadoop/common/lib/
+
+ENV SQOOP_HOME=/opt/sqoop
+ENV PATH=$PATH:/opt/sqoop/bin
+ENV HADOOP_CLASSPATH=$HADOOP_CLASSPATH:/opt/sqoop/lib/commons-lang-2.6.jar:/opt/sqoop/lib/commons-io-2.4.jar
+
+COPY run_sqoop.sh /sqoop/run_sqoop.sh
+RUN chmod +x /sqoop/run_sqoop.sh
